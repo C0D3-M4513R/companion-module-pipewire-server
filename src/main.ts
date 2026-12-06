@@ -1,5 +1,5 @@
 import { InstanceBase, InstanceStatus, type JsonObject, type SomeCompanionConfigField } from '@companion-module/base'
-import { GetConfigFields, type ModuleConfig } from './config.js'
+import { GetConfigFields } from './config.js'
 import { PipewireClient } from './pipewire.js'
 import { UpdateVariableDefinitions, type VariablesSchema } from './variables.js'
 import { UpgradeScripts } from './upgrades.js'
@@ -18,15 +18,13 @@ export type ModuleSchema = {
 export { UpgradeScripts }
 
 export default class ModuleInstance extends InstanceBase<ModuleSchema> {
-	config!: ModuleConfig // Setup in init()
 	pipewireClient?: PipewireClient
 
 	constructor(internal: unknown) {
 		super(internal)
 	}
 
-	async init(config: ModuleConfig): Promise<void> {
-		this.config = config
+	async init(): Promise<void> {
 		this.pipewireClient = new PipewireClient()
 
 		this.updateStatus(InstanceStatus.Ok)
