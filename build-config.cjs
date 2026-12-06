@@ -2,4 +2,4 @@
 // are installed alongside the module instead of being bundled.
 module.exports = {
 	externals: ['pipewire'],
-};
+}
