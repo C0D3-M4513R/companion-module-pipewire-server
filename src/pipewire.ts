@@ -10,17 +10,12 @@ export interface PipewireObjectInfo {
 }
 
 export class PipewireClient {
-	host: string
-	port: number
 	pipewire: Pipewire
 	private gainMap: Map<string, number>
 
-	constructor(host: string, port: number) {
-		this.host = host
-		this.port = port
+	constructor() {
 		this.pipewire = new Pipewire()
 		this.gainMap = new Map<string, number>()
-		console.log(`PipewireClient created for ${host}:${port}`)
 		this.pipewire.startLoop()
 	}
 

@@ -1,4 +1,4 @@
-import { InstanceBase, InstanceStatus, type SomeCompanionConfigField } from '@companion-module/base'
+import { InstanceBase, InstanceStatus, type JsonObject, type SomeCompanionConfigField } from '@companion-module/base'
 import { GetConfigFields, type ModuleConfig } from './config.js'
 import { PipewireClient } from './pipewire.js'
 import { UpdateVariableDefinitions, type VariablesSchema } from './variables.js'
@@ -8,7 +8,7 @@ import { UpdateFeedbacks, type FeedbacksSchema } from './feedbacks.js'
 import { UpdatePresets } from './presets.js'
 
 export type ModuleSchema = {
-	config: ModuleConfig
+	config: JsonObject
 	secrets: undefined
 	actions: ActionsSchema
 	feedbacks: FeedbacksSchema
@@ -27,7 +27,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 	async init(config: ModuleConfig): Promise<void> {
 		this.config = config
-		this.pipewireClient = new PipewireClient(config.host, config.port)
+		this.pipewireClient = new PipewireClient()
 
 		this.updateStatus(InstanceStatus.Ok)
 
@@ -43,13 +43,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.pipewireClient?.close()
 	}
 
-	async configUpdated(config: ModuleConfig): Promise<void> {
-		const changed = this.config.host !== config.host || this.config.port !== config.port
-		this.config = config
-		if (changed) {
-			this.pipewireClient = new PipewireClient(config.host, config.port)
-		}
-	}
+	async configUpdated(): Promise<void> {}
 
 	// Return config fields for web config
 	getConfigFields(): SomeCompanionConfigField[] {
