@@ -1,13 +1,13 @@
 import { InstanceBase, InstanceStatus, type JsonObject, type SomeCompanionConfigField } from '@companion-module/base'
 import { GetConfigFields } from './config.js'
 import { PipewireClient } from './pipewire.js'
-import { UpdateVariableDefinitions, type VariablesSchema } from './variables.js'
+import { UpdateVariableDefinitions, UpdateVariableValues, type VariablesSchema } from './variables.js'
 import { UpgradeScripts } from './upgrades.js'
 import { UpdateActions, type ActionsSchema } from './actions.js'
 import { UpdateFeedbacks, type FeedbacksSchema } from './feedbacks.js'
 import { UpdatePresets } from './presets.js'
 
-export type ModuleSchema = {
+export interface ModuleSchema {
 	config: JsonObject
 	secrets: undefined
 	actions: ActionsSchema
@@ -19,6 +19,7 @@ export { UpgradeScripts }
 
 export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	pipewireClient?: PipewireClient
+	private refreshTimer?: NodeJS.Timeout
 
 	constructor(internal: unknown) {
 		super(internal)
@@ -33,15 +34,28 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.updateFeedbacks() // export feedbacks
 		this.updatePresets() // export Presets
 		this.updateVariableDefinitions() // export variable definitions
+		this.updateVariableValues() // fill list variables
+
+		// Debounced refresh of dynamic choices and list variables on registry changes
+		this.pipewireClient?.pipewire.on('objectAdded', this.refreshObjects)
+		this.pipewireClient?.pipewire.on('objectRemoved', this.refreshObjects)
 	}
 
 	// When module gets deleted
 	async destroy(): Promise<void> {
 		this.log('debug', 'destroy')
+		if (this.refreshTimer) {
+			clearTimeout(this.refreshTimer)
+			this.refreshTimer = undefined
+		}
+		this.pipewireClient?.pipewire.off('objectAdded', this.refreshObjects)
+		this.pipewireClient?.pipewire.off('objectRemoved', this.refreshObjects)
 		this.pipewireClient?.close()
 	}
 
-	async configUpdated(): Promise<void> {}
+	async configUpdated(): Promise<void> {
+		this.refreshObjects()
+	}
 
 	// Return config fields for web config
 	getConfigFields(): SomeCompanionConfigField[] {
@@ -62,5 +76,30 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 	updateVariableDefinitions(): void {
 		UpdateVariableDefinitions(this)
+	}
+
+	updateVariableValues(): void {
+		UpdateVariableValues(this)
+	}
+
+	/**
+	 * Debounced refresh of dynamic action choices and list variables
+	 */
+	private refreshObjects = (): void => {
+		if (this.refreshTimer) {
+			clearTimeout(this.refreshTimer)
+		}
+		this.refreshTimer = setTimeout(() => {
+			void this.doRefresh()
+		}, 500)
+	}
+
+	/**
+	 * Refreshes the volume cache, then updates action choices and list variables
+	 */
+	private async doRefresh(): Promise<void> {
+		this.updateActions()
+		this.updateVariableValues()
+		this.refreshTimer = undefined
 	}
 }

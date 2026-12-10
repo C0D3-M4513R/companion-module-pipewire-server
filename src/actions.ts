@@ -1,100 +1,88 @@
 import type ModuleInstance from './main.js'
 
+/**
+ * Action definitions of this module.
+ * The sourceIds/sinkIds of the gain actions are volume_supervisor node ids
+ * (backend-native pactl/wpctl indices) as returned by volumeControl.getStatus(),
+ * not PipeWire node ids.
+ */
 export type ActionsSchema = {
-	set_input_gain: {
-		options: {
-			sourceId: string
-			gain: number
-		}
-	}
-	adjust_input_gain: {
-		options: {
-			sourceId: string
-			delta: number
-		}
-	}
-	set_output_gain: {
-		options: {
-			sinkId: string
-			gain: number
-		}
-	}
-	adjust_output_gain: {
-		options: {
-			sinkId: string
-			delta: number
-		}
-	}
 	add_connection: {
 		options: {
-			sourceId: string
-			sinkId: string
+			sourceIds: number[]
+			sinkIds: number[]
 		}
 	}
 	remove_connection: {
 		options: {
-			connectionId: string
+			connectionIds: number[]
 		}
+		result: boolean[]
 	}
 }
 
+type DropdownChoiceOption = { id: number; label: string }
+
+/**
+ * Builds dropdown choices from a list of PipeWire nodes
+ */
+function nodeChoices(nodes: { id: number; nodeName?: string }[]): DropdownChoiceOption[] {
+	return nodes.map((node) => ({
+		id: node.id,
+		label: node.nodeName || `Node ${node.id}`,
+	}))
+}
+
 export function UpdateActions(self: ModuleInstance): void {
+	const connections = self.pipewireClient?.getConnections() ?? []
+	const ports = self.pipewireClient?.getPorts() ?? []
+
 	self.setActionDefinitions({
-		set_input_gain: {
-			name: 'Set Input Gain',
-			options: [
-				{ id: 'sourceId', type: 'textinput', label: 'Source ID' },
-				{ id: 'gain', type: 'number', label: 'Gain', default: 0, min: -100, max: 100 },
-			],
-			callback: async (event) => {
-				await self.pipewireClient?.setSourceGain(event.options.sourceId, event.options.gain)
-			},
-		},
-		adjust_input_gain: {
-			name: 'Adjust Input Gain',
-			options: [
-				{ id: 'sourceId', type: 'textinput', label: 'Source ID' },
-				{ id: 'delta', type: 'number', label: 'Delta', default: 0, min: -100, max: 100 },
-			],
-			callback: async (event) => {
-				await self.pipewireClient?.adjustSourceGain(event.options.sourceId, event.options.delta)
-			},
-		},
-		set_output_gain: {
-			name: 'Set Output Gain',
-			options: [
-				{ id: 'sinkId', type: 'textinput', label: 'Sink ID' },
-				{ id: 'gain', type: 'number', label: 'Gain', default: 0, min: -100, max: 100 },
-			],
-			callback: async (event) => {
-				await self.pipewireClient?.setSinkGain(event.options.sinkId, event.options.gain)
-			},
-		},
-		adjust_output_gain: {
-			name: 'Adjust Output Gain',
-			options: [
-				{ id: 'sinkId', type: 'textinput', label: 'Sink ID' },
-				{ id: 'delta', type: 'number', label: 'Delta', default: 0, min: -100, max: 100 },
-			],
-			callback: async (event) => {
-				await self.pipewireClient?.adjustSinkGain(event.options.sinkId, event.options.delta)
-			},
-		},
 		add_connection: {
 			name: 'Add Connection',
 			options: [
-				{ id: 'sourceId', type: 'textinput', label: 'Source ID' },
-				{ id: 'sinkId', type: 'textinput', label: 'Sink ID' },
+				{
+					id: 'sourceIds',
+					type: 'multidropdown',
+					label: 'Sources',
+					default: [],
+					choices: nodeChoices(ports),
+					sortSelection: true,
+				},
+				{
+					id: 'sinkIds',
+					type: 'multidropdown',
+					label: 'Sinks',
+					default: [],
+					choices: nodeChoices(ports),
+					sortSelection: true,
+				},
 			],
 			callback: async (event) => {
-				await self.pipewireClient?.addConnection(event.options.sourceId, event.options.sinkId)
+				for (const sourceId of event.options.sourceIds) {
+					for (const sinkId of event.options.sinkIds) {
+						await self.pipewireClient?.addConnection(sourceId, sinkId)
+					}
+				}
 			},
 		},
 		remove_connection: {
 			name: 'Remove Connection',
-			options: [{ id: 'connectionId', type: 'textinput', label: 'Connection ID' }],
+			options: [
+				{
+					id: 'connectionIds',
+					type: 'multidropdown',
+					label: 'Connections',
+					default: [],
+					choices: connections.map((link) => ({ id: link.id.toString(), label: `Link ${link.id}` })),
+					sortSelection: true,
+				},
+			],
+			hasResult: true,
 			callback: async (event) => {
-				await self.pipewireClient?.removeConnection(event.options.connectionId)
+				return Promise.all(
+					event.options.connectionIds.map(async (k) => self.pipewireClient?.removeConnection(k) ?? false),
+				)
 			},
 		},
 	})

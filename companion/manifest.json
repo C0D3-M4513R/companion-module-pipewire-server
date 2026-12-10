@@ -21,7 +21,6 @@
 		"apiVersion": "0.0.1",
 		"entrypoint": "../dist/main.js",
 		"permissions": {
-			"filesystem": true,
 			"native-addons": true
 		}
 	},

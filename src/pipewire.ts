@@ -1,4 +1,4 @@
-import { Pipewire, PipewireNode, PipewireLink, spa_prop, spa_type } from 'pipewire'
+import { Pipewire, PipewireNode, PipewireLink, PipewirePort } from 'pipewire'
 
 export type PipewireObjectType = 'source' | 'sink' | 'application' | 'link'
 
@@ -11,11 +11,9 @@ export interface PipewireObjectInfo {
 
 export class PipewireClient {
 	pipewire: Pipewire
-	private gainMap: Map<string, number>
 
 	constructor() {
 		this.pipewire = new Pipewire()
-		this.gainMap = new Map<string, number>()
 		this.pipewire.startLoop()
 	}
 
@@ -47,33 +45,11 @@ export class PipewireClient {
 	}
 
 	/**
-	 * Gets all source nodes (audio sources)
-	 */
-	getSources(): PipewireNode[] {
-		const objects = Object.values(this.pipewire.objects)
-		return objects.filter(
-			(obj): obj is PipewireNode => obj instanceof PipewireNode && obj.type === 'PipeWire:Interface:Source',
-		)
-	}
-
-	/**
 	 * Gets all sink nodes (audio sinks)
 	 */
-	getSinks(): PipewireNode[] {
+	getNodes(): PipewireNode[] {
 		const objects = Object.values(this.pipewire.objects)
-		return objects.filter(
-			(obj): obj is PipewireNode => obj instanceof PipewireNode && obj.type === 'PipeWire:Interface:Sink',
-		)
-	}
-
-	/**
-	 * Gets all application nodes
-	 */
-	getApps(): PipewireNode[] {
-		const objects = Object.values(this.pipewire.objects)
-		return objects.filter(
-			(obj): obj is PipewireNode => obj instanceof PipewireNode && obj.type === 'PipeWire:Interface:Application',
-		)
+		return objects.filter((obj): obj is PipewireNode => obj instanceof PipewireNode)
 	}
 
 	/**
@@ -85,130 +61,38 @@ export class PipewireClient {
 	}
 
 	/**
-	 * Sets the gain/volume for a source node
+	 * Gets all ports
 	 */
-	async setSourceGain(sourceId: string, gain: number): Promise<void> {
-		console.log(`setSourceGain called for ${sourceId} with gain ${gain}`)
-		const id = parseInt(sourceId, 10)
-		const source = this.pipewire.objects[id] as PipewireNode | undefined
-
-		if (source && source instanceof PipewireNode) {
-			source.setParam(PipewireNode.spa_param_type.SPA_PARAM_Props, {
-				type: spa_type.SPA_TYPE_Object,
-				objectType: 0,
-				contents: {
-					[spa_prop.SPA_PROP_volume]: { type: spa_type.SPA_TYPE_Float, value: gain },
-				},
-			})
-			this.gainMap.set(source.id.toString(), gain)
-			console.log(`Source ${sourceId} volume set to ${gain}`)
-		} else {
-			console.log(`Source ${sourceId} not found`)
-		}
-	}
-
-	/**
-	 * Adjusts the gain/volume for a source node by delta
-	 * Reads current gain from gainMap, adds delta, and sets the new value
-	 */
-	async adjustSourceGain(sourceId: string, delta: number): Promise<void> {
-		console.log(`adjustSourceGain called for ${sourceId} with delta ${delta}`)
-		const id = parseInt(sourceId, 10)
-		const source = this.pipewire.objects[id] as PipewireNode | undefined
-
-		if (source && source instanceof PipewireNode) {
-			const currentGain = this.gainMap.get(source.id.toString()) ?? 1.0
-			const newGain = currentGain + delta
-			source.setParam(PipewireNode.spa_param_type.SPA_PARAM_Props, {
-				type: spa_type.SPA_TYPE_Object,
-				objectType: 0,
-				contents: {
-					[spa_prop.SPA_PROP_volume]: { type: spa_type.SPA_TYPE_Float, value: newGain },
-				},
-			})
-			this.gainMap.set(source.id.toString(), newGain)
-			console.log(`Source ${sourceId} volume adjusted from ${currentGain} to ${newGain}`)
-		} else {
-			console.log(`Source ${sourceId} not found`)
-		}
-	}
-
-	/**
-	 * Sets the gain/volume for a sink node
-	 */
-	async setSinkGain(sinkId: string, gain: number): Promise<void> {
-		console.log(`setSinkGain called for ${sinkId} with gain ${gain}`)
-		const id = parseInt(sinkId, 10)
-		const sink = this.pipewire.objects[id] as PipewireNode | undefined
-
-		if (sink && sink instanceof PipewireNode) {
-			sink.setParam(PipewireNode.spa_param_type.SPA_PARAM_Props, {
-				type: spa_type.SPA_TYPE_Object,
-				objectType: 0,
-				contents: {
-					[spa_prop.SPA_PROP_volume]: { type: spa_type.SPA_TYPE_Float, value: gain },
-				},
-			})
-			this.gainMap.set(sink.id.toString(), gain)
-			console.log(`Sink ${sinkId} volume set to ${gain}`)
-		} else {
-			console.log(`Sink ${sinkId} not found`)
-		}
-	}
-
-	/**
-	 * Adjusts the gain/volume for a sink node by delta
-	 * Reads current gain from gainMap, adds delta, and sets the new value
-	 */
-	async adjustSinkGain(sinkId: string, delta: number): Promise<void> {
-		console.log(`adjustSinkGain called for ${sinkId} with delta ${delta}`)
-		const id = parseInt(sinkId, 10)
-		const sink = this.pipewire.objects[id] as PipewireNode | undefined
-
-		if (sink && sink instanceof PipewireNode) {
-			const currentGain = this.gainMap.get(sink.id.toString()) ?? 1.0
-			const newGain = currentGain + delta
-			sink.setParam(PipewireNode.spa_param_type.SPA_PARAM_Props, {
-				type: spa_type.SPA_TYPE_Object,
-				objectType: 0,
-				contents: {
-					[spa_prop.SPA_PROP_volume]: { type: spa_type.SPA_TYPE_Float, value: newGain },
-				},
-			})
-			this.gainMap.set(sink.id.toString(), newGain)
-			console.log(`Sink ${sinkId} volume adjusted from ${currentGain} to ${newGain}`)
-		} else {
-			console.log(`Sink ${sinkId} not found`)
-		}
+	getPorts(): PipewirePort[] {
+		const objects = Object.values(this.pipewire.objects)
+		return objects.filter((obj): obj is PipewirePort => obj instanceof PipewirePort)
 	}
 
 	/**
 	 * Creates a connection between source and sink ports
 	 * Note: sourcePortId and sinkPortId should be port IDs, not node IDs
 	 */
-	async addConnection(sourcePortId: string, sinkPortId: string): Promise<void> {
-		console.log(`addConnection called from ${sourcePortId} to ${sinkPortId}`)
-		const sourceId = parseInt(sourcePortId, 10)
-		const sinkId = parseInt(sinkPortId, 10)
-
+	async addConnection(sourceId: number, sinkId: number): Promise<void> {
+		console.log(`addConnection called from ${sourceId} to ${sinkId}`)
 		this.pipewire.createLink(sinkId, sourceId)
-		console.log(`Connection ${sourcePortId}->${sinkPortId} created`)
+		console.log(`Connection ${sourceId}->${sinkId} created`)
 	}
 
 	/**
 	 * Removes a connection by destroying the link object
 	 * connectionId should be the link's object ID
 	 */
-	async removeConnection(connectionId: string): Promise<void> {
-		console.log(`removeConnection called for ${connectionId}`)
-		const id = parseInt(connectionId, 10)
+	async removeConnection(id: number): Promise<boolean> {
+		console.log(`removeConnection called for ${id}`)
 		const link = this.pipewire.objects[id] as PipewireLink | undefined
 
 		if (link && link instanceof PipewireLink) {
 			link.destroy()
-			console.log(`Unlink ${connectionId} succeeded`)
+			console.log(`Unlink ${id} succeeded`)
+			return true
 		} else {
-			console.log(`Link ${connectionId} not found`)
+			console.log(`Link ${id} not found`)
+			return false
 		}
 	}
 
