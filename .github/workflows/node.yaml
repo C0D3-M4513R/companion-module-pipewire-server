@@ -35,6 +35,11 @@ jobs:
           yarn install
         env:
           CI: false
+      - name: Preinstall to get native binaries
+        run: |
+          npm install --force
+        env:
+          CI: true
       - name: Prepare module
         run: |
           yarn install
