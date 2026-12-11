@@ -1,6 +1,7 @@
 import type { Pipewire, PipewireNode, PipewireLink, PipewirePort } from 'pipewire'
 import { createModuleLogger } from '@companion-module/base'
 
+const pipewire = async () => import('pipewire')
 const LOGGER = createModuleLogger('pipewire')
 
 export class PipewireClient {
@@ -12,14 +13,15 @@ export class PipewireClient {
 	}
 
 	static async new(): Promise<PipewireClient> {
-		return new PipewireClient(new (await import('pipewire')).Pipewire())
+		const pipewireImport = await pipewire()
+		return new PipewireClient(new pipewireImport.Pipewire())
 	}
 
 	/**
 	 * Gets all sink nodes (audio sinks)
 	 */
 	async getNodes(): Promise<PipewireNode[]> {
-		const pipewireImport = await import('pipewire')
+		const pipewireImport = await pipewire()
 		const objects = Object.values(this.pipewire.objects)
 		return objects.filter((obj): obj is PipewireNode => obj instanceof pipewireImport.PipewireNode)
 	}
@@ -28,7 +30,7 @@ export class PipewireClient {
 	 * Gets all port links (connections)
 	 */
 	async getConnections(): Promise<PipewireLink[]> {
-		const pipewireImport = await import('pipewire')
+		const pipewireImport = await pipewire()
 		const objects = Object.values(this.pipewire.objects)
 		return objects.filter((obj): obj is PipewireLink => obj instanceof pipewireImport.PipewireLink)
 	}
@@ -37,7 +39,7 @@ export class PipewireClient {
 	 * Gets all ports
 	 */
 	async getPorts(): Promise<PipewirePort[]> {
-		const pipewireImport = await import('pipewire')
+		const pipewireImport = await pipewire()
 		const objects = Object.values(this.pipewire.objects)
 		return objects.filter((obj): obj is PipewirePort => obj instanceof pipewireImport.PipewirePort)
 	}
