@@ -33,9 +33,9 @@ function nodeChoices(nodes: { id: number; nodeName?: string }[]): DropdownChoice
 	}))
 }
 
-export function UpdateActions(self: ModuleInstance): void {
-	const connections = self.pipewireClient?.getConnections() ?? []
-	const ports = self.pipewireClient?.getPorts() ?? []
+export async function UpdateActions(self: ModuleInstance): Promise<void> {
+	const connections = (await self.pipewireClient?.getConnections()) ?? []
+	const ports = (await self.pipewireClient?.getPorts()) ?? []
 
 	self.setActionDefinitions({
 		add_connection: {

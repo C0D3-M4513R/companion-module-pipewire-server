@@ -26,15 +26,17 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	}
 
 	async init(): Promise<void> {
-		this.pipewireClient = new PipewireClient()
+		this.pipewireClient = await PipewireClient.new()
 
 		this.updateStatus(InstanceStatus.Ok)
 
-		this.updateActions() // export actions
+		this.updateVariableDefinitions() // export variable definitions
+		await Promise.all([
+			this.updateVariableValues(), // fill list variables
+			this.updateActions(), // export actions
+		])
 		this.updateFeedbacks() // export feedbacks
 		this.updatePresets() // export Presets
-		this.updateVariableDefinitions() // export variable definitions
-		this.updateVariableValues() // fill list variables
 
 		// Debounced refresh of dynamic choices and list variables on registry changes
 		this.pipewireClient?.pipewire.on('objectAdded', this.refreshObjects)
@@ -62,8 +64,8 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		return GetConfigFields()
 	}
 
-	updateActions(): void {
-		UpdateActions(this)
+	async updateActions(): Promise<void> {
+		return UpdateActions(this)
 	}
 
 	updateFeedbacks(): void {
@@ -78,8 +80,8 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		UpdateVariableDefinitions(this)
 	}
 
-	updateVariableValues(): void {
-		UpdateVariableValues(this)
+	async updateVariableValues(): Promise<void> {
+		return UpdateVariableValues(this)
 	}
 
 	/**
@@ -98,8 +100,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	 * Refreshes the volume cache, then updates action choices and list variables
 	 */
 	private async doRefresh(): Promise<void> {
-		this.updateActions()
-		this.updateVariableValues()
+		await Promise.all([this.updateActions(), this.updateVariableValues()])
 		this.refreshTimer = undefined
 	}
 }

@@ -1,71 +1,43 @@
-import { Pipewire, PipewireNode, PipewireLink, PipewirePort } from 'pipewire'
-
-export type PipewireObjectType = 'source' | 'sink' | 'application' | 'link'
-
-export interface PipewireObjectInfo {
-	id: number
-	type: string
-	nodeName?: string
-	props: { [key: string]: string }
-}
+import type { Pipewire, PipewireNode, PipewireLink, PipewirePort } from 'pipewire'
+const pipewire = import('pipewire')
 
 export class PipewireClient {
 	pipewire: Pipewire
 
-	constructor() {
-		this.pipewire = new Pipewire()
+	private constructor(pipewire: Pipewire) {
+		this.pipewire = pipewire
 		this.pipewire.startLoop()
 	}
 
-	/**
-	 * Gets all objects from the pipewire registry
-	 */
-	getObjects(): PipewireObjectInfo[] {
-		const objects = Object.values(this.pipewire.objects)
-		return objects.map((obj) => ({
-			id: obj.id,
-			type: obj.type,
-			nodeName: obj instanceof PipewireNode ? obj.nodeName : undefined,
-			props: obj.props,
-		}))
-	}
-
-	/**
-	 * Gets an object by its ID
-	 */
-	getObject(id: number): PipewireObjectInfo | null {
-		const obj = this.pipewire.objects[id]
-		if (!obj) return null
-		return {
-			id: obj.id,
-			type: obj.type,
-			nodeName: obj instanceof PipewireNode ? obj.nodeName : undefined,
-			props: obj.props,
-		}
+	static async new(): Promise<PipewireClient> {
+		return new PipewireClient(new (await pipewire).Pipewire())
 	}
 
 	/**
 	 * Gets all sink nodes (audio sinks)
 	 */
-	getNodes(): PipewireNode[] {
+	async getNodes(): Promise<PipewireNode[]> {
+		const pipewireImport = await pipewire
 		const objects = Object.values(this.pipewire.objects)
-		return objects.filter((obj): obj is PipewireNode => obj instanceof PipewireNode)
+		return objects.filter((obj): obj is PipewireNode => obj instanceof pipewireImport.PipewireNode)
 	}
 
 	/**
 	 * Gets all port links (connections)
 	 */
-	getConnections(): PipewireLink[] {
+	async getConnections(): Promise<PipewireLink[]> {
+		const pipewireImport = await pipewire
 		const objects = Object.values(this.pipewire.objects)
-		return objects.filter((obj): obj is PipewireLink => obj instanceof PipewireLink)
+		return objects.filter((obj): obj is PipewireLink => obj instanceof pipewireImport.PipewireLink)
 	}
 
 	/**
 	 * Gets all ports
 	 */
-	getPorts(): PipewirePort[] {
+	async getPorts(): Promise<PipewirePort[]> {
+		const pipewireImport = await pipewire
 		const objects = Object.values(this.pipewire.objects)
-		return objects.filter((obj): obj is PipewirePort => obj instanceof PipewirePort)
+		return objects.filter((obj): obj is PipewirePort => obj instanceof pipewireImport.PipewirePort)
 	}
 
 	/**
@@ -86,7 +58,7 @@ export class PipewireClient {
 		console.log(`removeConnection called for ${id}`)
 		const link = this.pipewire.objects[id] as PipewireLink | undefined
 
-		if (link && link instanceof PipewireLink) {
+		if (link && link instanceof (await pipewire).PipewireLink) {
 			link.destroy()
 			console.log(`Unlink ${id} succeeded`)
 			return true
@@ -94,17 +66,6 @@ export class PipewireClient {
 			console.log(`Link ${id} not found`)
 			return false
 		}
-	}
-
-	/**
-	 * Sends a raw request via the underlying pipewire binding, if supported
-	 */
-	async sendRequest(request: string, ...args: unknown[]): Promise<unknown> {
-		const pipewireAny = this.pipewire as unknown as { sendRequest?: (...a: unknown[]) => unknown }
-		if (typeof pipewireAny.sendRequest !== 'function') {
-			throw new Error('sendRequest not supported by the underlying pipewire binding')
-		}
-		return pipewireAny.sendRequest(request, ...args)
 	}
 
 	close(): void {
