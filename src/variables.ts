@@ -1,5 +1,5 @@
 import type ModuleInstance from './main.js'
-import { type PipewireLink, type PipewireNode, PipewireObject, type PipewirePort } from 'pipewire'
+import type { PipewireLink, PipewireNode, PipewireObject, PipewirePort } from 'pipewire'
 
 export type PipewireObjectInfo = {
 	id: number
