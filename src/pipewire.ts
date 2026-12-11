@@ -1,5 +1,7 @@
 import type { Pipewire, PipewireNode, PipewireLink, PipewirePort } from 'pipewire'
-const pipewire = import('pipewire')
+import { createModuleLogger } from '@companion-module/base'
+
+const LOGGER = createModuleLogger('pipewire')
 
 export class PipewireClient {
 	pipewire: Pipewire
@@ -10,14 +12,14 @@ export class PipewireClient {
 	}
 
 	static async new(): Promise<PipewireClient> {
-		return new PipewireClient(new (await pipewire).Pipewire())
+		return new PipewireClient(new (await import('pipewire')).Pipewire())
 	}
 
 	/**
 	 * Gets all sink nodes (audio sinks)
 	 */
 	async getNodes(): Promise<PipewireNode[]> {
-		const pipewireImport = await pipewire
+		const pipewireImport = await import('pipewire')
 		const objects = Object.values(this.pipewire.objects)
 		return objects.filter((obj): obj is PipewireNode => obj instanceof pipewireImport.PipewireNode)
 	}
@@ -26,7 +28,7 @@ export class PipewireClient {
 	 * Gets all port links (connections)
 	 */
 	async getConnections(): Promise<PipewireLink[]> {
-		const pipewireImport = await pipewire
+		const pipewireImport = await import('pipewire')
 		const objects = Object.values(this.pipewire.objects)
 		return objects.filter((obj): obj is PipewireLink => obj instanceof pipewireImport.PipewireLink)
 	}
@@ -35,7 +37,7 @@ export class PipewireClient {
 	 * Gets all ports
 	 */
 	async getPorts(): Promise<PipewirePort[]> {
-		const pipewireImport = await pipewire
+		const pipewireImport = await import('pipewire')
 		const objects = Object.values(this.pipewire.objects)
 		return objects.filter((obj): obj is PipewirePort => obj instanceof pipewireImport.PipewirePort)
 	}
@@ -45,9 +47,9 @@ export class PipewireClient {
 	 * Note: sourcePortId and sinkPortId should be port IDs, not node IDs
 	 */
 	async addConnection(sourceId: number, sinkId: number): Promise<void> {
-		console.log(`addConnection called from ${sourceId} to ${sinkId}`)
+		LOGGER.debug(`addConnection called from ${sourceId} to ${sinkId}`)
 		this.pipewire.createLink(sinkId, sourceId)
-		console.log(`Connection ${sourceId}->${sinkId} created`)
+		LOGGER.debug(`Connection ${sourceId}->${sinkId} created`)
 	}
 
 	/**
@@ -55,21 +57,21 @@ export class PipewireClient {
 	 * connectionId should be the link's object ID
 	 */
 	async removeConnection(id: number): Promise<boolean> {
-		console.log(`removeConnection called for ${id}`)
+		LOGGER.debug(`removeConnection called for ${id}`)
 		const link = this.pipewire.objects[id] as PipewireLink | undefined
 
-		if (link && link instanceof (await pipewire).PipewireLink) {
+		if (link && link instanceof (await import('pipewire')).PipewireLink) {
 			link.destroy()
-			console.log(`Unlink ${id} succeeded`)
+			LOGGER.debug(`Unlink ${id} succeeded`)
 			return true
 		} else {
-			console.log(`Link ${id} not found`)
+			LOGGER.debug(`Link ${id} not found`)
 			return false
 		}
 	}
 
 	close(): void {
 		this.pipewire.stopLoop()
-		console.log('Closing pipewire client')
+		LOGGER.info('Closing pipewire client')
 	}
 }
