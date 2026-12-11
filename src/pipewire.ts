@@ -1,54 +1,47 @@
 import type { Pipewire, PipewireNode, PipewireLink, PipewirePort } from 'pipewire'
 import { createModuleLogger } from '@companion-module/base'
 
-const pipewire = async () => import('pipewire')
 const LOGGER = createModuleLogger('pipewire')
 
 export class PipewireClient {
 	pipewire: Pipewire
+	pipewireClass: typeof import('pipewire')
 
-	private constructor(pipewire: Pipewire) {
-		this.pipewire = pipewire
+	constructor(pipewireClass: typeof import('pipewire')) {
+		this.pipewire = new pipewireClass.Pipewire()
+		this.pipewireClass = pipewireClass
 		this.pipewire.startLoop()
-	}
-
-	static async new(): Promise<PipewireClient> {
-		const pipewireImport = await pipewire()
-		return new PipewireClient(new pipewireImport.Pipewire())
 	}
 
 	/**
 	 * Gets all sink nodes (audio sinks)
 	 */
-	async getNodes(): Promise<PipewireNode[]> {
-		const pipewireImport = await pipewire()
+	getNodes(): PipewireNode[] {
 		const objects = Object.values(this.pipewire.objects)
-		return objects.filter((obj): obj is PipewireNode => obj instanceof pipewireImport.PipewireNode)
+		return objects.filter((obj): obj is PipewireNode => obj instanceof this.pipewireClass.PipewireNode)
 	}
 
 	/**
 	 * Gets all port links (connections)
 	 */
-	async getConnections(): Promise<PipewireLink[]> {
-		const pipewireImport = await pipewire()
+	getConnections(): PipewireLink[] {
 		const objects = Object.values(this.pipewire.objects)
-		return objects.filter((obj): obj is PipewireLink => obj instanceof pipewireImport.PipewireLink)
+		return objects.filter((obj): obj is PipewireLink => obj instanceof this.pipewireClass.PipewireLink)
 	}
 
 	/**
 	 * Gets all ports
 	 */
-	async getPorts(): Promise<PipewirePort[]> {
-		const pipewireImport = await pipewire()
+	getPorts(): PipewirePort[] {
 		const objects = Object.values(this.pipewire.objects)
-		return objects.filter((obj): obj is PipewirePort => obj instanceof pipewireImport.PipewirePort)
+		return objects.filter((obj): obj is PipewirePort => obj instanceof this.pipewireClass.PipewirePort)
 	}
 
 	/**
 	 * Creates a connection between source and sink ports
 	 * Note: sourcePortId and sinkPortId should be port IDs, not node IDs
 	 */
-	async addConnection(sourceId: number, sinkId: number): Promise<void> {
+	addConnection(sourceId: number, sinkId: number): void {
 		LOGGER.debug(`addConnection called from ${sourceId} to ${sinkId}`)
 		this.pipewire.createLink(sinkId, sourceId)
 		LOGGER.debug(`Connection ${sourceId}->${sinkId} created`)
@@ -58,11 +51,11 @@ export class PipewireClient {
 	 * Removes a connection by destroying the link object
 	 * connectionId should be the link's object ID
 	 */
-	async removeConnection(id: number): Promise<boolean> {
+	removeConnection(id: number): boolean {
 		LOGGER.debug(`removeConnection called for ${id}`)
 		const link = this.pipewire.objects[id] as PipewireLink | undefined
 
-		if (link && link instanceof (await import('pipewire')).PipewireLink) {
+		if (link && link instanceof this.pipewireClass.PipewireLink) {
 			link.destroy()
 			LOGGER.debug(`Unlink ${id} succeeded`)
 			return true

@@ -119,10 +119,10 @@ function toLinkInfo(node: PipewireLink): PipewireLinkInfo {
 /**
  * Updates the list variables with the full node info objects
  */
-export async function UpdateVariableValues(self: ModuleInstance): Promise<void> {
+export function UpdateVariableValues(self: ModuleInstance): void {
 	self.setVariableValues({
-		pipewire_nodes: ((await self.pipewireClient?.getNodes()) ?? []).map(toNodeInfo),
-		pipewire_ports: ((await self.pipewireClient?.getPorts()) ?? []).map(toPortInfo),
-		pipewire_connections: ((await self.pipewireClient?.getConnections()) ?? []).map(toLinkInfo),
+		pipewire_nodes: (self.pipewireClient?.getNodes() ?? []).map(toNodeInfo),
+		pipewire_ports: (self.pipewireClient?.getPorts() ?? []).map(toPortInfo),
+		pipewire_connections: (self.pipewireClient?.getConnections() ?? []).map(toLinkInfo),
 	})
 }
