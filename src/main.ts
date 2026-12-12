@@ -3,10 +3,9 @@ import {
 	type CompanionOptionValues,
 	InstanceBase,
 	InstanceStatus,
-	type JsonObject,
 	type SomeCompanionConfigField,
 } from '@companion-module/base'
-import { GetConfigFields } from './config.js'
+import { type Config, GetConfigFields } from './config.js'
 import { PipewireClient } from './pipewire.js'
 import { UpdateVariableDefinitions, UpdateVariableValues, type VariablesSchema } from './variables.js'
 import { UpgradeScripts } from './upgrades.js'
@@ -15,7 +14,7 @@ import { UpdateFeedbacks } from './feedbacks.js'
 import { UpdatePresets } from './presets.js'
 
 export interface ModuleSchema {
-	config: JsonObject
+	config: Config
 	secrets: undefined
 	actions: ActionsSchema
 	feedbacks: Record<string, CompanionFeedbackSchema<CompanionOptionValues>>
@@ -32,12 +31,12 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		super(internal)
 	}
 
-	async init(): Promise<void> {
+	async init(config: Config): Promise<void> {
 		try {
 			const pipewire = await import('pipewire')
-			this.pipewireClient = new PipewireClient(pipewire)
+			this.pipewireClient = new PipewireClient(pipewire, config)
 		} catch (e) {
-			this.updateStatus(InstanceStatus.BadConfig, String(e))
+			this.updateStatus(InstanceStatus.BadConfig, `No PipeWire Library present? Error: ${String(e)}`)
 			return
 		}
 
@@ -50,24 +49,26 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.updatePresets() // export Presets
 
 		// Debounced refresh of dynamic choices and list variables on registry changes
-		this.pipewireClient?.pipewire.on('objectAdded', this.refreshObjects)
-		this.pipewireClient?.pipewire.on('objectRemoved', this.refreshObjects)
+		this.pipewireClient.pipewire.on('objectAdded', this.refreshObjects)
+		this.pipewireClient.pipewire.on('objectRemoved', this.refreshObjects)
 	}
 
 	// When module gets deleted
 	async destroy(): Promise<void> {
 		this.log('debug', 'destroy')
-		if (this.refreshTimer) {
-			clearTimeout(this.refreshTimer)
-			this.refreshTimer = undefined
-		}
-		this.pipewireClient?.pipewire.off('objectAdded', this.refreshObjects)
-		this.pipewireClient?.pipewire.off('objectRemoved', this.refreshObjects)
-		this.pipewireClient?.close()
+		clearTimeout(this.refreshTimer)
+		this.refreshTimer = undefined
+
+		if (typeof this.pipewireClient === 'undefined') return
+		this.pipewireClient.pipewire.off('objectAdded', this.refreshObjects)
+		this.pipewireClient.pipewire.off('objectRemoved', this.refreshObjects)
+		this.pipewireClient.close()
+		this.pipewireClient = undefined
 	}
 
-	async configUpdated(): Promise<void> {
-		this.refreshObjects()
+	async configUpdated(config: Config): Promise<void> {
+		await this.destroy()
+		await this.init(config)
 	}
 
 	// Return config fields for web config

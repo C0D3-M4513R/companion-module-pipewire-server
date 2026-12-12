@@ -1,5 +1,6 @@
 import type { Pipewire, PipewireNode, PipewireLink, PipewirePort } from 'pipewire'
 import { createModuleLogger } from '@companion-module/base'
+import type { Config } from './config.js'
 
 const LOGGER = createModuleLogger('pipewire')
 
@@ -7,10 +8,10 @@ export class PipewireClient {
 	pipewire: Pipewire
 	pipewireClass: typeof import('pipewire')
 
-	constructor(pipewireClass: typeof import('pipewire')) {
+	constructor(pipewireClass: typeof import('pipewire'), config: Config) {
 		this.pipewire = new pipewireClass.Pipewire()
 		this.pipewireClass = pipewireClass
-		this.pipewire.startLoop()
+		this.pipewire.startLoop(config.pollInterval, config.pollTimeout)
 	}
 
 	/**
@@ -67,6 +68,7 @@ export class PipewireClient {
 
 	close(): void {
 		this.pipewire.stopLoop()
+		this.pipewire.deinit()
 		LOGGER.info('Closing pipewire client')
 	}
 }
