@@ -1,17 +1,24 @@
-import { InstanceBase, InstanceStatus, type JsonObject, type SomeCompanionConfigField } from '@companion-module/base'
+import {
+	type CompanionFeedbackSchema,
+	type CompanionOptionValues,
+	InstanceBase,
+	InstanceStatus,
+	type JsonObject,
+	type SomeCompanionConfigField,
+} from '@companion-module/base'
 import { GetConfigFields } from './config.js'
 import { PipewireClient } from './pipewire.js'
 import { UpdateVariableDefinitions, UpdateVariableValues, type VariablesSchema } from './variables.js'
 import { UpgradeScripts } from './upgrades.js'
 import { UpdateActions, type ActionsSchema } from './actions.js'
-import { UpdateFeedbacks, type FeedbacksSchema } from './feedbacks.js'
+import { UpdateFeedbacks } from './feedbacks.js'
 import { UpdatePresets } from './presets.js'
 
 export interface ModuleSchema {
 	config: JsonObject
 	secrets: undefined
 	actions: ActionsSchema
-	feedbacks: FeedbacksSchema
+	feedbacks: Record<string, CompanionFeedbackSchema<CompanionOptionValues>>
 	variables: VariablesSchema
 }
 
