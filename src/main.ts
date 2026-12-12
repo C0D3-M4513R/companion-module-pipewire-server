@@ -25,6 +25,7 @@ export { UpgradeScripts }
 
 export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	pipewireClient?: PipewireClient
+	config?: Config
 	private refreshTimer?: NodeJS.Timeout
 
 	constructor(internal: unknown) {
@@ -32,6 +33,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	}
 
 	async init(config: Config): Promise<void> {
+		this.config = config
 		try {
 			const pipewire = await import('pipewire')
 			this.pipewireClient = new PipewireClient(pipewire, config)
@@ -100,20 +102,15 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	 * Debounced refresh of dynamic action choices and list variables
 	 */
 	private refreshObjects = (): void => {
-		if (this.refreshTimer) {
-			clearTimeout(this.refreshTimer)
-		}
-		this.refreshTimer = setTimeout(() => {
-			void this.doRefresh()
-		}, 500)
+		clearTimeout(this.refreshTimer)
+		this.refreshTimer = setTimeout(this.doRefresh, 500)
 	}
 
 	/**
 	 * Refreshes the volume cache, then updates action choices and list variables
 	 */
-	private async doRefresh(): Promise<void> {
+	private doRefresh = (): void => {
 		this.updateActions()
 		this.updateVariableValues()
-		this.refreshTimer = undefined
 	}
 }

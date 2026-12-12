@@ -4,6 +4,7 @@ import { type SomeCompanionConfigField } from '@companion-module/base'
 export type Config = {
 	pollInterval: number
 	pollTimeout: number
+	refreshWait: number
 }
 
 export function GetConfigFields(): SomeCompanionConfigField[] {
@@ -23,6 +24,15 @@ export function GetConfigFields(): SomeCompanionConfigField[] {
 			type: 'number',
 			default: 1,
 			min: 1,
+			max: Number.MAX_SAFE_INTEGER,
+			width: 6,
+		},
+		{
+			id: 'refreshWait',
+			label: 'Refresh Wait (ms)',
+			type: 'number',
+			default: 50,
+			min: 0,
 			max: Number.MAX_SAFE_INTEGER,
 			width: 6,
 		},
