@@ -44,7 +44,7 @@ export class PipewireClient {
 	 */
 	addConnection(sourceId: number, sinkId: number): void {
 		LOGGER.debug(`addConnection called from ${sourceId} to ${sinkId}`)
-		this.pipewire.createLink(sinkId, sourceId)
+		this.pipewire.createLink(sinkId, sourceId, { 'object.linger': 'true' })
 		LOGGER.debug(`Connection ${sourceId}->${sinkId} created`)
 	}
 
