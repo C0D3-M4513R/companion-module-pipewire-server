@@ -86,14 +86,14 @@ function toObjectInfo(node: PipewireObject): PipewireObjectInfo {
 /**
  * Maps a PipeWire node to its full info object for the list variables
  */
-function toNodeInfo(node: PipewireNode): PipewireNodeInfo {
+export function toNodeInfo(node: PipewireNode): PipewireNodeInfo {
 	return {
 		nodeName: node.nodeName ?? '',
 		factoryId: node.factoryId ?? 0,
 		...toObjectInfo(node),
 	}
 }
-function toPortInfo(node: PipewirePort): PipewirePortInfo {
+export function toPortInfo(node: PipewirePort): PipewirePortInfo {
 	return {
 		objectPath: node.objectPath,
 		portId: node.portId,
@@ -105,7 +105,7 @@ function toPortInfo(node: PipewirePort): PipewirePortInfo {
 		...toObjectInfo(node),
 	}
 }
-function toLinkInfo(node: PipewireLink): PipewireLinkInfo {
+export function toLinkInfo(node: PipewireLink): PipewireLinkInfo {
 	return {
 		factoryId: node.factoryId,
 		outputPort: node.outputPort,

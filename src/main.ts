@@ -1,23 +1,17 @@
-import {
-	type CompanionFeedbackSchema,
-	type CompanionOptionValues,
-	InstanceBase,
-	InstanceStatus,
-	type SomeCompanionConfigField,
-} from '@companion-module/base'
+import { InstanceBase, InstanceStatus, type SomeCompanionConfigField } from '@companion-module/base'
 import { type Config, GetConfigFields } from './config.js'
 import { PipewireClient } from './pipewire.js'
 import { UpdateVariableDefinitions, UpdateVariableValues, type VariablesSchema } from './variables.js'
 import { UpgradeScripts } from './upgrades.js'
 import { UpdateActions, type ActionsSchema } from './actions.js'
-import { UpdateFeedbacks } from './feedbacks.js'
+import { type Feedbacks, UpdateFeedbacks } from './feedbacks.js'
 import { UpdatePresets } from './presets.js'
 
 export interface ModuleSchema {
 	config: Config
 	secrets: undefined
 	actions: ActionsSchema
-	feedbacks: Record<string, CompanionFeedbackSchema<CompanionOptionValues>>
+	feedbacks: Feedbacks
 	variables: VariablesSchema
 }
 
@@ -112,5 +106,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	private doRefresh = (): void => {
 		this.updateActions()
 		this.updateVariableValues()
+		this.updateFeedbacks()
+		this.checkFeedbacks('links_nodes')
 	}
 }

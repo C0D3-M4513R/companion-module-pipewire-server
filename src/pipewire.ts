@@ -49,6 +49,31 @@ export class PipewireClient {
 	}
 
 	/**
+	 * Creates a connection between source and sink Nodes
+	 * Note: sourceNodeId and sinkNodeId should be node IDs, not port IDs
+	 */
+	addConnectionNode(sourceIds: number[], sinkIds: number[], matchChannels: boolean): void {
+		const ports = this.getPorts()
+		for (const source of sourceIds.map((k) => ports.filter((n) => n.nodeId == k)).flat()) {
+			for (const sink of sinkIds.map((k) => ports.filter((n) => n.nodeId == k)).flat()) {
+				if (source.portDirection !== 'out' || sink.portDirection !== 'in') {
+					LOGGER.debug(
+						`Skipping creating a connection between ${source.id} and ${sink.id}, because the port directions do not make sense.`,
+					)
+					continue
+				}
+				if (matchChannels && source.props['audio.channel'] !== sink.props['audio.channel']) {
+					LOGGER.debug(
+						`Skipping creating a connection between ${source.id} and ${sink.id}, because the audio channels do not match: ${source.props['audio.channel']} !== ${sink.props['audio.channel']}`,
+					)
+					continue
+				}
+				this.addConnection(source.id, sink.id)
+			}
+		}
+	}
+
+	/**
 	 * Removes a connection by destroying the link object
 	 * connectionId should be the link's object ID
 	 */
